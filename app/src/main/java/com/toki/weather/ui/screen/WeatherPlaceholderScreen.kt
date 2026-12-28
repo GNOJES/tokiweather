@@ -310,27 +310,34 @@ fun WeatherPlaceholderScreen(
                 }
             }
 
-            // ─── 3. 내일·모레 오전·오후 예보 ───
+            // ─── 3. 내일·모레·글피 오전·오후 예보 ───
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
             ) {
-                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp + extraPadding)) {
+                Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp + extraPadding)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        listOf(1L, 2L).forEachIndexed { index, daysAhead ->
+                        listOf(1L, 2L, 3L).forEachIndexed { index, daysAhead ->
                             val day = DateTimeUtils.forecastDateLabel(now.toLocalDate(), daysAhead)
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(14.dp))
                                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f))
-                                    .padding(5.dp)
+                                    .padding(horizontal = 3.dp, vertical = 5.dp)
                             ) {
-                                Text(day, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp))
+                                Text(
+                                    day,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
                                 Spacer(modifier = Modifier.height(1.dp))
                                 val offset = (index + 1) * 2
                                 Row(modifier = Modifier.fillMaxWidth()) {
@@ -518,26 +525,26 @@ private fun ThreeHourForecastCell(forecast: ThreeHourForecast, showDate: Boolean
 private fun HalfDayForecastCell(label: String, forecast: HalfDayForecast?, modifier: Modifier, iconTheme: WidgetIconTheme) {
     val compactTextStyle = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false))
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, fontSize = 11.sp, lineHeight = 12.sp, style = compactTextStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label, fontSize = 10.5.sp, lineHeight = 11.5.sp, style = compactTextStyle, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         if (forecast != null) {
             Image(
                 painter = painterResource(iconTheme.iconRes(forecast.condition)),
                 contentDescription = "$label ${forecast.condition.label}",
-                modifier = Modifier.size(33.dp)
+                modifier = Modifier.size(30.dp)
             )
         } else {
-            Spacer(modifier = Modifier.size(33.dp))
+            Spacer(modifier = Modifier.size(30.dp))
         }
         Text(
-            forecast?.let { (it.minTemp ?: it.maxTemp).asTemperature() } ?: "자료 없음",
-            fontSize = 11.sp,
-            lineHeight = 12.sp,
+            forecast?.let { (it.minTemp ?: it.maxTemp).asTemperature() } ?: "—",
+            fontSize = 10.5.sp,
+            lineHeight = 11.5.sp,
             style = compactTextStyle,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1
         )
-        Text(forecast?.pop?.let { "$it%" } ?: "—", fontSize = 11.sp, lineHeight = 12.sp, style = compactTextStyle, color = Color(0xFF4AA3FF))
-        Text(forecast?.precipitation ?: "—", fontSize = 10.sp, lineHeight = 11.sp, style = compactTextStyle, color = Color(0xFF4AA3FF), maxLines = 1)
+        Text(forecast?.pop?.let { "$it%" } ?: "—", fontSize = 10.5.sp, lineHeight = 11.5.sp, style = compactTextStyle, color = Color(0xFF4AA3FF), maxLines = 1)
+        Text(forecast?.precipitation ?: "—", fontSize = 9.5.sp, lineHeight = 10.5.sp, style = compactTextStyle, color = Color(0xFF4AA3FF), maxLines = 1)
     }
 }
 

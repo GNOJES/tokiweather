@@ -34,6 +34,6 @@ class TokiWeatherWidgetReceiver : GlanceAppWidgetReceiver() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
-        WeatherWorkScheduler.onWidgetUpdated(context, goAsync())
+        WeatherWorkScheduler.onWidgetUpdated(context)
     }
 }

@@ -43,7 +43,24 @@ class KmaResponseValidationTest {
 
     @Test fun humidityUsesObservedRelativeHumidityAndKeepsMissingValueAbsent() {
         assertEquals(61, currentHumidity(listOf(item("REH", "61"))))
+        assertEquals(60, currentHumidity(listOf(item("REH", "60.4"))))
         assertNull(currentHumidity(listOf(item("PTY", "0"))))
         assertNull(currentHumidity(listOf(item("REH", "bad"))))
+    }
+
+    @Test fun temperaturesRoundToNearestCelsius() {
+        assertEquals(20, requireCurrentTemperature(listOf(item("T1H", "19.6"))))
+        assertEquals(-1, requireCurrentTemperature(listOf(item("T1H", "-0.6"))))
+        assertEquals(20, forecastTemperature(listOf(item("TMX", "19.6", "20260925")), "20260925", "TMX"))
+        assertEquals(-1, forecastTemperature(listOf(item("TMN", "-0.6", "20260925")), "20260925", "TMN"))
+    }
+
+    @Test fun malformedNullEnvelopeThrowsIllegalStateInsteadOfNpe() {
+        assertThrows(IllegalStateException::class.java) {
+            requireKmaItems(KmaResponse(response = null))
+        }
+        assertThrows(IllegalStateException::class.java) {
+            requireKmaItems(KmaResponse(KmaResponse.Response(header = null, body = null)))
+        }
     }
 }

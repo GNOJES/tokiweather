@@ -58,4 +58,37 @@ class DateBoundaryTest {
         assertEquals(-1, cache.forDisplay(now).pm25)
         assertEquals(cache.pmObservedAt, cache.forDisplay(now).pmObservedAt)
     }
+
+    @Test fun airQualityFreshnessAllowsMinorClockSkewAndRejectsFarFuture() {
+        val now = java.time.LocalDateTime.of(2026, 10, 6, 10, 0)
+        val time = now.atZone(java.time.ZoneId.of("Asia/Seoul")).toInstant().toEpochMilli()
+        val slightlyAhead = CachedWeather.EMPTY.copy(pm10 = 20, pm25 = 10, pmObservedAt = time + 2 * 60_000L)
+        assertEquals(20, slightlyAhead.forDisplay(now).pm10)
+        assertEquals(10, slightlyAhead.forDisplay(now).pm25)
+
+        val farFuture = CachedWeather.EMPTY.copy(pm10 = 20, pm25 = 10, pmObservedAt = time + 30 * 60_000L)
+        assertEquals(-1, farFuture.forDisplay(now).pm10)
+        assertEquals(-1, farFuture.forDisplay(now).pm25)
+    }
+
+    @Test fun threeDaysAheadHalfDayForecastIsProjectedAndRollsOverAtMidnight() {
+        val morning = HalfDayForecast(WeatherCondition.CLOUDY, 3, null, 20)
+        val afternoon = HalfDayForecast(WeatherCondition.RAIN, null, 11, 70)
+        val cache = CachedWeather.EMPTY.copy(
+            lastUpdated = 1,
+            datedForecasts = listOf(DatedForecast("20261231", morning, afternoon, 3, 11, WeatherCondition.RAIN, 70))
+        )
+
+        val dayZero = cache.forDisplay(java.time.LocalDateTime.of(2026, 12, 28, 23, 59))
+        assertEquals(8, dayZero.halfDayForecasts.size)
+        assertEquals(morning, dayZero.halfDayForecasts[6])
+        assertEquals(afternoon, dayZero.halfDayForecasts[7])
+
+        val afterMidnight = cache.forDisplay(java.time.LocalDateTime.of(2026, 12, 29, 0, 0))
+        assertEquals(8, afterMidnight.halfDayForecasts.size)
+        assertEquals(morning, afterMidnight.halfDayForecasts[4])
+        assertEquals(afternoon, afterMidnight.halfDayForecasts[5])
+        assertNull(afterMidnight.halfDayForecasts[6])
+        assertNull(afterMidnight.halfDayForecasts[7])
+    }
 }

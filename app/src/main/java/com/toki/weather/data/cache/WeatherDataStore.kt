@@ -38,6 +38,7 @@ class WeatherDataStore(private val store: DataStore<Preferences>) {
     constructor(context: Context) : this(context.weatherDataStore)
 
     companion object {
+        private val gson = Gson()
         private val KEY_REFRESH = stringPreferencesKey("refresh_metadata")
         private val KEY_ADDRESS = stringPreferencesKey("address_diagnostics")
         private val KEY_EVENTS = stringPreferencesKey("refresh_events")
@@ -81,9 +82,6 @@ class WeatherDataStore(private val store: DataStore<Preferences>) {
         private val KEY_UPDATE_INTERVAL = intPreferencesKey("update_interval_minutes")
         private val KEY_HOURLY_INTERVAL = intPreferencesKey("hourly_forecast_interval_hours")
         private val KEY_SCREEN_FILL = booleanPreferencesKey("device_screen_fill")
-
-        // 사용자 직접 지정 동네 이름 키 (비어있으면 GPS 자동 감지 사용)
-        private val KEY_CUSTOM_LOCATION_NAME = stringPreferencesKey("custom_location_name")
     }
 
     /**
@@ -95,7 +93,7 @@ class WeatherDataStore(private val store: DataStore<Preferences>) {
         // 이전 버전이 위치 권한 없이 서울 기본 좌표로 저장한 날씨는 현재 위치 자료가 아니다.
         if (prefs[KEY_LOCATION_NAME] == "설정 위치") return CachedWeather.EMPTY
         return CachedWeather(
-            refresh = prefs[KEY_REFRESH]?.let { runCatching { Gson().fromJson(it, RefreshMetadata::class.java) }.getOrNull() } ?: RefreshMetadata(),
+            refresh = prefs[KEY_REFRESH]?.let { runCatching { gson.fromJson(it, RefreshMetadata::class.java) }.getOrNull() } ?: RefreshMetadata(),
             locationName = prefs[KEY_LOCATION_NAME] ?: "위치 확인 중",
             currentTemp = prefs[KEY_CURRENT_TEMP] ?: 0,
             currentCondition = prefs[KEY_CURRENT_CONDITION]?.let {
@@ -106,18 +104,18 @@ class WeatherDataStore(private val store: DataStore<Preferences>) {
             todayPop = prefs[KEY_TODAY_POP],
             hourlyForecasts = prefs[KEY_HOURLY_FORECASTS]?.let { json ->
                 runCatching {
-                    Gson().fromJson<List<HourlyForecast>>(json,
+                    gson.fromJson<List<HourlyForecast>>(json,
                         object : TypeToken<List<HourlyForecast>>() {}.type)
                 }.getOrNull()
             }.orEmpty(),
             hourlyForecastIssuedAt = prefs[KEY_HOURLY_FORECAST_ISSUED_AT],
             datedForecasts = prefs[KEY_DATED_FORECASTS]?.let { json ->
-                runCatching { Gson().fromJson<List<DatedForecast>>(json,
+                runCatching { gson.fromJson<List<DatedForecast>>(json,
                     object : TypeToken<List<DatedForecast>>() {}.type) }.getOrNull()
             }.orEmpty(),
             halfDayForecasts = prefs[KEY_HALF_DAY_FORECASTS]?.let { json ->
                 runCatching {
-                    Gson().fromJson<List<HalfDayForecast?>>(json,
+                    gson.fromJson<List<HalfDayForecast?>>(json,
                         object : TypeToken<List<HalfDayForecast?>>() {}.type)
                 }.getOrNull()
             }.orEmpty(),
@@ -177,17 +175,17 @@ class WeatherDataStore(private val store: DataStore<Preferences>) {
      * 날씨 데이터 저장
      */
     private fun writeWeather(prefs: MutablePreferences, weather: CachedWeather) {
-        prefs[KEY_REFRESH] = Gson().toJson(weather.refresh)
+        prefs[KEY_REFRESH] = gson.toJson(weather.refresh)
         prefs[KEY_LOCATION_NAME] = weather.locationName
         prefs[KEY_CURRENT_TEMP] = weather.currentTemp
         prefs[KEY_CURRENT_CONDITION] = weather.currentCondition.name
         weather.currentHumidity?.let { prefs[KEY_CURRENT_HUMIDITY] = it } ?: prefs.remove(KEY_CURRENT_HUMIDITY)
         weather.currentFeelsLike?.let { prefs[KEY_CURRENT_FEELS_LIKE] = it } ?: prefs.remove(KEY_CURRENT_FEELS_LIKE)
         weather.todayPop?.let { prefs[KEY_TODAY_POP] = it } ?: prefs.remove(KEY_TODAY_POP)
-        prefs[KEY_HOURLY_FORECASTS] = Gson().toJson(weather.hourlyForecasts)
+        prefs[KEY_HOURLY_FORECASTS] = gson.toJson(weather.hourlyForecasts)
         weather.hourlyForecastIssuedAt?.let { prefs[KEY_HOURLY_FORECAST_ISSUED_AT] = it } ?: prefs.remove(KEY_HOURLY_FORECAST_ISSUED_AT)
-        prefs[KEY_DATED_FORECASTS] = Gson().toJson(weather.datedForecasts)
-        prefs[KEY_HALF_DAY_FORECASTS] = Gson().toJson(weather.halfDayForecasts)
+        prefs[KEY_DATED_FORECASTS] = gson.toJson(weather.datedForecasts)
+        prefs[KEY_HALF_DAY_FORECASTS] = gson.toJson(weather.halfDayForecasts)
         prefs[KEY_PM10] = weather.pm10
         prefs[KEY_PM25] = weather.pm25
         weather.pmObservedAt?.let { prefs[KEY_PM_OBSERVED_AT] = it } ?: prefs.remove(KEY_PM_OBSERVED_AT)
@@ -230,25 +228,25 @@ class WeatherDataStore(private val store: DataStore<Preferences>) {
     }
 
     private fun readEvents(prefs: Preferences): List<RefreshEvent> = prefs[KEY_EVENTS]?.let {
-        runCatching { Gson().fromJson<List<RefreshEvent>>(it,
+        runCatching { gson.fromJson<List<RefreshEvent>>(it,
             object : TypeToken<List<RefreshEvent>>() {}.type) }.getOrNull()
     }.orEmpty()
 
     val addressDiagnosticsFlow: Flow<AddressDiagnostics?> = store.data.map { prefs ->
-        prefs[KEY_ADDRESS]?.let { runCatching { Gson().fromJson(it, AddressDiagnostics::class.java) }.getOrNull() }
+        prefs[KEY_ADDRESS]?.let { runCatching { gson.fromJson(it, AddressDiagnostics::class.java) }.getOrNull() }
     }
 
     suspend fun saveAddressDiagnostics(value: AddressDiagnostics) {
         store.edit { prefs ->
-            val previous = prefs[KEY_ADDRESS]?.let { runCatching { Gson().fromJson(it, AddressDiagnostics::class.java) }.getOrNull() }
-            if (previous == null || value.at >= previous.at) prefs[KEY_ADDRESS] = Gson().toJson(value)
+            val previous = prefs[KEY_ADDRESS]?.let { runCatching { gson.fromJson(it, AddressDiagnostics::class.java) }.getOrNull() }
+            if (previous == null || value.at >= previous.at) prefs[KEY_ADDRESS] = gson.toJson(value)
         }
     }
 
     val diagnosticsFlow: Flow<List<RefreshEvent>> = store.data.map(::readEvents)
 
     suspend fun record(event: RefreshEvent) {
-        store.edit { prefs -> prefs[KEY_EVENTS] = Gson().toJson((readEvents(prefs) + event).takeLast(80)) }
+        store.edit { prefs -> prefs[KEY_EVENTS] = gson.toJson((readEvents(prefs) + event).takeLast(80)) }
     }
 
     /**
@@ -276,25 +274,5 @@ class WeatherDataStore(private val store: DataStore<Preferences>) {
     suspend fun saveHourlyInterval(hours: Int) {
         require(hours == 1 || hours == 3)
         store.edit { prefs -> prefs[KEY_HOURLY_INTERVAL] = hours }
-    }
-
-    /**
-     * 사용자 직접 지정 동네 이름 Flow
-     */
-    val customLocationNameFlow: Flow<String> = store.data.map { prefs ->
-        prefs[KEY_CUSTOM_LOCATION_NAME] ?: ""
-    }
-
-    /**
-     * 사용자 직접 지정 동네 이름 저장 (빈 문자열이면 GPS 자동 감지로 복원)
-     */
-    suspend fun saveCustomLocationName(name: String) {
-        store.edit { prefs ->
-            if (name.isBlank()) {
-                prefs.remove(KEY_CUSTOM_LOCATION_NAME)
-            } else {
-                prefs[KEY_CUSTOM_LOCATION_NAME] = name.trim()
-            }
-        }
     }
 }

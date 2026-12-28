@@ -15,6 +15,7 @@ import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
+import com.toki.weather.BuildConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
@@ -68,7 +69,7 @@ object LocationHelper {
     @SuppressLint("MissingPermission")
     suspend fun getCurrentLocationInfo(context: Context): LocationInfo {
         if (!hasLocationPermission(context)) {
-            throw IllegalStateException("Location permission not granted")
+            throw SecurityException("Location permission not granted")
         }
 
         val fusedLocationClient = LocationServices.getFusedLocationProviderClient(context)
@@ -129,7 +130,9 @@ object LocationHelper {
             throw IllegalStateException("Current location unavailable")
         }
 
-        Log.d(TAG, "Acquired coordinates: lat=${location.latitude}, lon=${location.longitude}, accuracy=${location.accuracy}m, provider=${location.provider}")
+        if (BuildConfig.DEBUG) {
+            Log.d(TAG, "Acquired coordinates: lat=${location.latitude}, lon=${location.longitude}, accuracy=${location.accuracy}m, provider=${location.provider}")
+        }
 
         // 위경도 -> 기상청 격자 변환
         val grid = GridConverter.toGrid(location.latitude, location.longitude)

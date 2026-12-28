@@ -48,30 +48,33 @@ object WeatherWorkScheduler {
         }
     )
 
-    fun onWidgetEnabled(context: Context, pending: BroadcastReceiver.PendingResult) {
+    fun onWidgetEnabled(context: Context, pending: BroadcastReceiver.PendingResult?) {
+        val appContext = context.applicationContext
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
-                coordinator(context).onWidgetEnabled()
-                runOnce(context)
+                coordinator(appContext).onWidgetEnabled()
+                runOnce(appContext)
             } catch (e: Exception) {
                 Log.w(TAG, "Unable to restore widget update interval: ${e.javaClass.simpleName}")
             } finally {
-                pending.finish()
+                pending?.finish()
             }
         }
     }
 
     fun onWidgetDisabled(context: Context) {
-        coordinator(context).onWidgetDisabled()
+        coordinator(context.applicationContext).onWidgetDisabled()
     }
 
-    fun onWidgetUpdated(context: Context, pending: BroadcastReceiver.PendingResult) {
+    fun onIntervalChanged(context: Context, intervalMinutes: Long) {
+        coordinator(context.applicationContext).onIntervalChanged(intervalMinutes)
+    }
+
+    /** GlanceAppWidgetReceiver.onUpdate() already consumes goAsync(); do not call it again here. */
+    fun onWidgetUpdated(context: Context) {
+        val appContext = context.applicationContext
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            try {
-                ensureScheduled(context)
-            } finally {
-                pending.finish()
-            }
+            ensureScheduled(appContext)
         }
     }
 

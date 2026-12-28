@@ -41,9 +41,15 @@ suspend fun requestWeatherWidgetDisplay(context: Context, scheduleRetry: Boolean
 }
 
 class WidgetDisplayWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    companion object {
+        private const val MAX_RETRY_ATTEMPTS = 3
+    }
+
     override suspend fun doWork(): Result = try {
         requestWeatherWidgetDisplay(applicationContext, scheduleRetry = false)
         Result.success()
     } catch (e: CancellationException) { throw e }
-    catch (_: Exception) { Result.retry() }
+    catch (_: Exception) {
+        if (runAttemptCount >= MAX_RETRY_ATTEMPTS) Result.failure() else Result.retry()
+    }
 }

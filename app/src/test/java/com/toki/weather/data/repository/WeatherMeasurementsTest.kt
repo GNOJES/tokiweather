@@ -29,4 +29,12 @@ class WeatherMeasurementsTest {
         assertEquals("2~3mm", summarizeRainfall(listOf("1mm 미만", "2.0mm")))
         assertEquals("—", summarizeRainfall(listOf("1.0mm", null)))
     }
+
+    @Test
+    fun heavyRainfallOrMoreIsParsedAndSummed() {
+        assertEquals("50mm+", formatHourlyRainfall("50.0mm 이상"))
+        assertEquals("50mm+", formatHourlyRainfall("50mm 이상"))
+        assertEquals("52mm+", summarizeRainfall(listOf("50.0mm 이상", "2.0mm")))
+        assertEquals("—", summarizeRainfall(listOf("50.0mm 이상", null)))
+    }
 }

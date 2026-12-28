@@ -10,7 +10,7 @@
 
 - **앱 이름**: 토끼날씨 (TokiWeather)
 - **플랫폼 & 기술 스택**: Android (Kotlin), Jetpack Compose, Jetpack Glance (AppWidget), DataStore, Retrofit2/OkHttp, Material 3
-- **현재 버전**: `1.0.2` (versionCode `19`), `main` 브랜치 운용 중
+- **현재 버전**: `1.0.3` (versionCode `20`), `main` 브랜치 운용 중
 - **핵심 기능**:
   1. 기상청 실시간 날씨 및 한국환경공단 에어코리아 대기질(PM10·PM2.5) 데이터 연동. 대기질은 현재 위치에서 가까운 측정소의 시간별 실측값 사용.
   2. 홈 화면 위젯 2종 제공: One UI 4×7(Glance 2×1) 및 노바런처 8×8(Glance 3×2)
@@ -138,6 +138,12 @@
 
 - 2026-11-05 v1.0.2 배포 완료: 소스 커밋 `e83aa1702de9088bd51e7c444fd1f78242103c27`에 태그 `v1.0.2`를 생성하고 [GitHub Release](https://github.com/GNOJES/tokiweather/releases/tag/v1.0.2)에 기존 디버그 서명의 Release APK `tokiweather-v1.0.2.apk`를 게시했다. 업로드 자산 digest와 공개 다운로드본 SHA-256이 모두 로컬 검증본 `18d6c40af3fdf8ecc19f71e9872c6798a0a33bbff393d08627b9d52cc1011716`과 일치했다. 이번 배포에는 10/18 네이버 WebView 위치 권한 수정도 포함하며 실기기 미검증 범위는 릴리즈 노트와 아래 기록에 남겼다.
 
+- 2026-12-28 v1.0.3/20 배포 준비: 2026-12-24 전체 코드 검수 수정과 2026-12-28 앱 날씨 탭 일별 예보 D+3(글피) 3등분 확장을 함께 포함한다. `testDebugUnitTest`·`testReleaseUnitTest` 각각 155개(실패/오류 0), `assembleDebug`·`assembleRelease` 및 `git diff --check` 통과. Release APK 패키지/버전 `com.toki.weather`/`1.0.3`/`20`, `application-debuggable` 없음, 기존 디버그 인증서 SHA-256(`8c34b314a02c83265fc7cf9289e5d353871e62c9a3f323dbda8a535c9512c15f`) 일치를 확인했다. 로컬 Release APK SHA-256은 `2b5cf5e7149274f6c003e58a0b5e0fda898d73f812eceeece0e8228ac39446f7`이다. ADB 연결 기기가 없어 3등분 D+3 가독성·잘림, 위젯 예약 복구, 기존 미검증 항목(날짜 제목 위젯 표시, 네이버 지도 위치 권한 요청)은 실기기 미검증이다. GitHub 게시 완료는 후속 기록을 따른다.
+
+- 2026-12-28 앱 날씨 탭 일별 예보 D+3 확장(v1.0.3 포함): 추가 API 없이 기존 단기예보(`getVilageFcst`)의 `datedForecasts`를 활용해 앱 날씨 탭 일별 예보 카드를 기존 2등분(내일·모레)에서 3등분(내일·모레·글피, D+1~D+3)으로 변경했다. 두 홈 위젯과 설정 미리보기는 기존 내일·모레(D+1~D+2)를 유지한다. `forDisplay(now)`의 `dates` 범위를 `0L..3L`로 확장해 `halfDayForecasts`를 8칸으로 투영하고, `WeatherRepository.parseWeather()`의 `halfDayForecasts` 저장 범위에도 D+3을 포함했다. 좁아진 1/3 폭에 맞춰 날짜 제목(`11sp` 중앙 정렬)·오전/오후 칸 여백/아이콘(`30dp`)·글꼴 크기 및 결측 기온(`—`)을 조정했다. 신규 롤오버 테스트 1개 추가로 `testDebugUnitTest`·`testReleaseUnitTest` 각각 155개(실패/오류 0), `assembleDebug`·`assembleRelease` 및 `git diff --check` 통과. 실기기(360dp)에서 3등분 오전/오후 가독성과 잘림 여부는 미검증.
+
+- 2026-12-24 전체 코드 검수 수정(v1.0.3 포함): `GlanceAppWidgetReceiver.onUpdate()`의 `goAsync()` 이중 호출 제거 및 `WeatherWorkScheduler.onIntervalChanged` 분리(위젯 미설치 시 주기 작업 등록 방지), `WidgetScheduleRestoreReceiver`의 위젯 개별 재표시 격리, 두 Worker의 최대 재시도(3회) 상한 추가, 강수량 `"50.0mm 이상"` 파싱/합산(`mm+`), 초단기 병합 시 `UNKNOWN` 덮어쓰기 방지 및 3시간 대표 날씨 우선순위 보강, 기온 반올림·`REH` 소수 파싱·`KmaResponse` null 방어·페이지 중복 검사 `HashSet` 최적화, 대기질 시계 미세 오차(`-5분..3시간`) 공용 판정(`isAirQualityFresh`), 위치 권한 오류 `SecurityException` 분류 및 Release GPS 좌표 로그 차단, `WeatherRepository` 정리 블록 `runCatching` 보호, 설정 화면 `ON_RESUME` 권한 재확인 및 미사용 `customLocationName` 제거, `WeatherDataStore` `Gson` 싱글턴 재사용, 두 위젯 `PopBar`/`WidgetPopBar` 결측 `"—"`의 `fixedSp` 보정 및 2×1 최소 폭 방어(3×2 배열·크기·여백 유지), `MainActivity` 라이트 시스템바 스타일 지정, `RadarWebViewScreen` deprecated `databaseEnabled` 제거, `DateTimeUtils` 미사용 변수 제거, `proguard-rules.pro` 데이터 모델 keep 규칙 추가. 신규 회귀 테스트 10개 추가로 `testDebugUnitTest`·`testReleaseUnitTest` 각각 154개(실패/오류 0), `assembleDebug`·`assembleRelease` 및 `git diff --check` 통과. 실기기 검증·버전 변경·GitHub 릴리즈 갱신은 미수행.
+
 - 2026-11-05 v1.0.2/19 배포 준비: 일별 날짜 제목 변경과 기존 미커밋 네이버 위치 권한 수정(10/18)을 함께 포함한다. 신규 날짜 회귀 테스트 3개로 한국어 요일/공백 형식, 연도·윤일 경계, 캐시 갱신 없는 표시 날짜 변경을 검증했다. testDebugUnitTest·testReleaseUnitTest 각각 144개(실패/오류 0), assembleDebug·assembleRelease 및 git diff --check 통과. Release APK 패키지/버전 1.0.2/19 및 기존 디버그 인증서 일치를 확인했다. APK SHA-256은 `18d6c40af3fdf8ecc19f71e9872c6798a0a33bbff393d08627b9d52cc1011716`이다. ADB 연결 기기가 없어 실제 위젯 날짜 제목의 잘림/자정 전환 및 네이버 지도 위치 요청은 실기기 미검증이다. GitHub 게시 완료는 후속 기록을 따른다.
 
 - 2026-10-18 초단기 웹뷰 위치 권한 수정: 신규 6개 회귀 테스트로 기존 앱 권한 즉시 허용, 런타임 허용/거부, 비HTTPS/유사 도메인/다른 최상위 페이지 거부, 페이지 이동/종료 시 콜백 1회 취소, 요청 교체 뒤 늦은 응답 분리를 검증했다. testDebugUnitTest 141개(실패/오류 0), assembleDebug 및 assembleRelease, git diff --check 통과. Android 공식 WebChromeClient/GeolocationPermissions.Callback 명세를 대조했다. ADB 연결 기기가 없어 실제 네이버 현재 위치 버튼·Android 권한 창·정확/대략 위치·거부 후 설정 복귀는 실기기에서 미검증이다. 기존 databaseEnabled 사용 중단 예정 경고는 남아 있다. 버전 1.0.1/18 유지, 기기 설치와 GitHub 릴리즈 변경 없음.
@@ -200,7 +206,7 @@
   ```bash
   ./gradlew testDebugUnitTest
   ```
-  (2026-11-05 기준 단위 테스트 메서드는 총 144개. 기존 WeatherCondition 테스트 메서드 1개에서 8종 × 3가지 속성 = 24회 단언을 실행하므로, 전체 테스트 수와 기존 24회 단언을 혼동하지 말 것. 모든 테스트 통과 상태 유지 필수.)
+  (2026-12-28 기준 단위 테스트 메서드는 총 155개. 기존 WeatherCondition 테스트 메서드 1개에서 8종 × 3가지 속성 = 24회 단언을 실행하므로, 전체 테스트 수와 기존 24회 단언을 혼동하지 말 것. 모든 테스트 통과 상태 유지 필수.)
 - **빌드 및 패키징**:
   ```bash
   ./gradlew assembleDebug

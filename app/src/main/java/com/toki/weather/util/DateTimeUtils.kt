@@ -47,7 +47,6 @@ object DateTimeUtils {
      * 각 발표 시각의 +10분 이후부터 데이터 제공 (예: 0200 발표 → 0210 이후 조회 가능)
      */
     fun getVilageFcstBaseDateTime(now: LocalDateTime = LocalDateTime.now()): Pair<String, String> {
-        val currentTimeStr = now.format(TIME_FORMAT)
         val currentMinutes = now.hour * 60 + now.minute
 
         // 각 발표시각 + 10분(API 제공 지연) 기준으로 가장 최근 발표시각 찾기

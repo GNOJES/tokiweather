@@ -253,6 +253,52 @@ class ForecastSelectionTest {
         )
     }
 
+    @Test
+    fun ultraMergeKeepsShortTermConditionWhenUltraSkyIsMissing() {
+        val short = listOf(HourlyForecast(date, "1200", WeatherCondition.CLOUDY, 20, 20))
+        val ultra = listOf(item("PTY", "1200", "0"), item("T1H", "1200", "19.6"))
+        assertEquals(
+            listOf(HourlyForecast(date, "1200", WeatherCondition.CLOUDY, 20, 20)),
+            mergeUltraShortForecast(short, ultra)
+        )
+    }
+
+    @Test
+    fun threeHourSummaryPrefersSevereConditionsOnPopTie() {
+        val snowTie = listOf(
+            HourlyForecast(date, "0300", WeatherCondition.CLEAR, 0, 30),
+            HourlyForecast(date, "0400", WeatherCondition.SNOW, -1, 30)
+        )
+        assertEquals(WeatherCondition.SNOW, summarizeThreeHours(snowTie).first().condition)
+
+        val showerTie = listOf(
+            HourlyForecast(date, "1200", WeatherCondition.CLEAR, 25, 40),
+            HourlyForecast(date, "1300", WeatherCondition.SHOWER, 24, 40)
+        )
+        assertEquals(WeatherCondition.SHOWER, summarizeThreeHours(showerTie).first().condition)
+
+        val overcastTie = listOf(
+            HourlyForecast(date, "1500", WeatherCondition.CLEAR, 22, 20),
+            HourlyForecast(date, "1600", WeatherCondition.OVERCAST, 21, 20)
+        )
+        assertEquals(WeatherCondition.OVERCAST, summarizeThreeHours(overcastTie).first().condition)
+    }
+
+    @Test
+    fun hourlyAndHalfDayTemperaturesRoundInsteadOfTruncating() {
+        val items = listOf(
+            item("SKY", "0600", "1"), item("TMP", "0600", "19.6"),
+            item("SKY", "0700", "1"), item("TMP", "0700", "-0.6")
+        )
+        val hourly = selectHourlyForecast(items, date, "0600")
+        assertEquals(20, hourly[0].temperature)
+        assertEquals(-1, hourly[1].temperature)
+
+        val halfDay = selectHalfDayForecast(items, date, "0600", "1200")
+        assertEquals(-1, halfDay?.minTemp)
+        assertEquals(20, halfDay?.maxTemp)
+    }
+
     private fun item(category: String, time: String, value: String, forecastDate: String = date) = KmaResponse.Item(
         baseDate = "20260924",
         baseTime = "2300",

@@ -1,6 +1,7 @@
 package com.toki.weather.data.repository
 
 import com.toki.weather.data.model.CachedWeather
+import com.toki.weather.data.model.isAirQualityFresh
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.pow
@@ -17,7 +18,7 @@ fun mergeAirQuality(
     val canRetain = reading.failedToLoad && previous != null &&
         nearby(previous.airQualityLatitude, previous.airQualityLongitude,
             forecast.airQualityLatitude, forecast.airQualityLongitude) &&
-        previous.pmObservedAt != null && now - previous.pmObservedAt in 0L..3 * 60 * 60 * 1000L
+        previous.pmObservedAt != null && isAirQualityFresh(previous.pmObservedAt, now)
     return if (canRetain) {
         forecast.copy(
             refresh = forecast.refresh.copy(airQualityRetained = previous!!.pm10 >= 0 || previous.pm25 >= 0, airQualityPending = false),

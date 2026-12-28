@@ -4,6 +4,7 @@ import android.util.Log
 import com.toki.weather.BuildConfig
 import com.toki.weather.data.model.RefreshStage
 import com.toki.weather.data.model.RefreshState
+import com.toki.weather.data.model.isAirQualityFresh
 import com.toki.weather.data.remote.AirKoreaResponse
 import com.toki.weather.data.remote.AirQualityApiService
 import com.toki.weather.data.remote.AirQualityStation
@@ -64,7 +65,7 @@ class AirQualityRepository(
                     .atZone(ZoneId.of("Asia/Seoul")).toInstant().toEpochMilli()
             } ?: return AirQualityReading(-1, -1, null)
             // 오래된 마지막 정상값을 현재 값으로 보여주지 않는다.
-            if (now() - measuredAt !in 0L..3 * 60 * 60 * 1000L) return AirQualityReading(-1, -1, null)
+            if (!isAirQualityFresh(measuredAt, now())) return AirQualityReading(-1, -1, null)
             AirQualityReading(
                 concentration(measurement.pm10Value, measurement.pm10Flag),
                 concentration(measurement.pm25Value, measurement.pm25Flag),

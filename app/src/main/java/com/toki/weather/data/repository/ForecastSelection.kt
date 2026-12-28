@@ -5,6 +5,7 @@ import com.toki.weather.data.model.HalfDayForecast
 import com.toki.weather.data.model.HourlyForecast
 import com.toki.weather.data.remote.KmaResponse
 import com.toki.weather.data.remote.forecastTemperature
+import kotlin.math.roundToInt
 
 data class ForecastMoment(val sky: Int?, val pop: Int?)
 
@@ -103,7 +104,7 @@ fun selectHourlyForecast(
             date = dateTime.first,
             time = dateTime.second,
             condition = WeatherCondition.fromCodes(byCategory["PTY"]?.toIntOrNull() ?: 0, byCategory["SKY"]?.toIntOrNull() ?: -1),
-            temperature = byCategory["TMP"]?.toDoubleOrNull()?.toInt(),
+            temperature = byCategory["TMP"]?.toDoubleOrNull()?.takeIf { it.isFinite() }?.roundToInt(),
             pop = byCategory["POP"]?.toIntOrNull(),
             precipitation = byCategory["PCP"]
         )
@@ -121,11 +122,12 @@ fun mergeUltraShortForecast(
             .associate { it.category to it.fcstValue }
         val sky = values["SKY"]?.toIntOrNull()
         val pty = values["PTY"]?.toIntOrNull()
+        val mergedCondition = if (sky != null || pty != null) {
+            WeatherCondition.fromCodes(pty ?: 0, sky ?: -1).takeUnless { it == WeatherCondition.UNKNOWN }
+        } else null
         short.copy(
-            condition = if (sky != null || pty != null) {
-                WeatherCondition.fromCodes(pty ?: 0, sky ?: -1)
-            } else short.condition,
-            temperature = values["T1H"]?.toDoubleOrNull()?.toInt() ?: short.temperature,
+            condition = mergedCondition ?: short.condition,
+            temperature = values["T1H"]?.toDoubleOrNull()?.takeIf { it.isFinite() }?.roundToInt() ?: short.temperature,
             pop = values["POP"]?.toIntOrNull() ?: short.pop,
             precipitation = values["RN1"] ?: short.precipitation
         )
@@ -140,7 +142,7 @@ fun summarizeThreeHours(hourly: List<HourlyForecast>): List<ThreeHourForecast> =
         val sorted = values.sortedBy { it.time }
         val peak = sorted.maxWithOrNull(
             compareBy<HourlyForecast> { it.pop ?: -1 }
-                .thenBy { it.condition == WeatherCondition.RAIN }
+                .thenBy { it.condition.severityRank() }
         ) ?: sorted.first()
         val temperatures = sorted.mapNotNull { it.temperature }
         ThreeHourForecast(
@@ -155,6 +157,14 @@ fun summarizeThreeHours(hourly: List<HourlyForecast>): List<ThreeHourForecast> =
         )
     }
 
+private fun WeatherCondition.severityRank(): Int = when (this) {
+    WeatherCondition.RAIN, WeatherCondition.SLEET, WeatherCondition.SNOW, WeatherCondition.SHOWER -> 4
+    WeatherCondition.OVERCAST -> 3
+    WeatherCondition.CLOUDY -> 2
+    WeatherCondition.CLEAR -> 1
+    WeatherCondition.UNKNOWN -> 0
+}
+
 /** startTime 이상, endTime 미만의 시간별 자료로 오전·오후 예보를 만든다. */
 fun selectHalfDayForecast(
     items: List<KmaResponse.Item>,
@@ -167,7 +177,7 @@ fun selectHalfDayForecast(
     }
     if (periodItems.isEmpty()) return null
     val temperatures = periodItems.filter { it.category == "TMP" }
-        .mapNotNull { it.fcstValue?.toDoubleOrNull()?.toInt() }
+        .mapNotNull { it.fcstValue?.toDoubleOrNull()?.takeIf { value -> value.isFinite() }?.roundToInt() }
     val rainfallByTime = periodItems.filter { it.category == "PCP" }
         .associate { it.fcstTime to it.fcstValue }
     val forecastTimes = periodItems.filter { it.category in setOf("SKY", "PTY", "TMP", "POP") }

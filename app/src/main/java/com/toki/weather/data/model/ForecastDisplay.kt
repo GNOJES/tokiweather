@@ -29,14 +29,21 @@ private fun CachedWeather.forecastsWithDates(): List<DatedForecast> {
     }
 }
 
+private const val AIR_QUALITY_MAX_AGE_MS = 3 * 60 * 60 * 1000L
+private const val AIR_QUALITY_FUTURE_SKEW_MS = 5 * 60 * 1000L
+
+/** Allow minor device/server clock skew while still rejecting future or stale measurements. */
+fun isAirQualityFresh(observedAt: Long?, nowMillis: Long): Boolean =
+    observedAt != null && (nowMillis - observedAt) in -AIR_QUALITY_FUTURE_SKEW_MS..AIR_QUALITY_MAX_AGE_MS
+
 /** Pure display projection; do not save it or relabel an old forecast as a new date. */
 fun CachedWeather.forDisplay(now: LocalDateTime): CachedWeather {
     val forecasts = forecastsWithDates()
-    val dates = (0L..2L).map { now.toLocalDate().plusDays(it).format(DateTimeFormatter.BASIC_ISO_DATE) }
+    val dates = (0L..3L).map { now.toLocalDate().plusDays(it).format(DateTimeFormatter.BASIC_ISO_DATE) }
     val days = dates.map { date -> forecasts.firstOrNull { it.date == date } }
     val remaining = hourlyForecasts.filter { it.date + it.time >= dates[0] + "%02d00".format(now.hour) }
     val nowMillis = now.atZone(ZoneId.of("Asia/Seoul")).toInstant().toEpochMilli()
-    val airCurrent = pmObservedAt != null && nowMillis - pmObservedAt in 0L..3 * 60 * 60 * 1000L
+    val airCurrent = isAirQualityFresh(pmObservedAt, nowMillis)
     return copy(
         pm10 = if (airCurrent) pm10 else -1,
         pm25 = if (airCurrent) pm25 else -1,

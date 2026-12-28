@@ -109,6 +109,21 @@ class AirQualityRepositoryTest {
         assertEquals(-1 to -1, repository(measurements = reading.replace("15:00", "16:00")).fetch(37.57, 126.98))
     }
 
+    @Test fun minorClockSkewWithinFiveMinutesIsAccepted() = runBlocking {
+        val slightlyBehind = Instant.parse("2026-09-23T05:58:00Z").toEpochMilli()
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            val request = chain.request()
+            val items = if (request.url.encodedPath.endsWith("getMsrstnList")) stations else reading
+            val body = """{"response":{"header":{"resultCode":"00"},"body":{"totalCount":2,"items":$items}}}"""
+            Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(200).message("OK")
+                .body(body.toResponseBody("application/json".toMediaType())).build()
+        }.build()
+        val api = Retrofit.Builder().baseUrl("https://example.test/B552584/")
+            .client(client).addConverterFactory(GsonConverterFactory.create()).build()
+            .create(AirQualityApiService::class.java)
+        assertEquals(32 to 12, AirQualityRepository(api, "test", { slightlyBehind }).fetch(37.57, 126.98))
+    }
+
     @Test fun transientStationNetworkFailureRetriesAndReturnsReading() = runBlocking {
         var stationAttempts = 0
         val client = OkHttpClient.Builder().addInterceptor { chain ->

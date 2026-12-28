@@ -119,11 +119,11 @@ private fun WeatherWidgetContent(
     val subTextColorProvider = ColorProvider(subTextColor)
 
     // One UI 4×7의 실제 할당 크기(약 235×99dp)를 기준으로 가로 배치한다.
-    val widgetWidth = LocalSize.current.width
+    val widgetWidth = LocalSize.current.width.takeIf { it.value > 80f } ?: 234.dp
     val widgetHeight = LocalSize.current.height
     val isCompact = widgetWidth < 210.dp || widgetHeight < 90.dp
     val horizontalPadding = if (isCompact) 7.dp else 9.dp
-    val contentWidth = widgetWidth - horizontalPadding * 2
+    val contentWidth = (widgetWidth - horizontalPadding * 2).coerceAtLeast(80.dp)
     val columnGap = 5.dp
     val currentWidth = (contentWidth - columnGap) * 0.52f
     val forecastWidth = (contentWidth - columnGap - currentWidth - 3.dp) / 2f
@@ -304,7 +304,7 @@ private fun CompactForecast(
             maxLines = 1
         )
         Spacer(modifier = GlanceModifier.height(2.dp))
-        PopBar(pop = pop, textColor = textColor, blockSize = 4.dp)
+        PopBar(pop = pop, textColor = textColor, blockSize = 4.dp, fontScale = fontScale)
     }
 }
 
@@ -316,10 +316,11 @@ private fun CompactForecast(
 private fun PopBar(
     pop: Int?,
     textColor: ComposeColor,
-    blockSize: Dp
+    blockSize: Dp,
+    fontScale: Float
 ) {
     if (pop == null) {
-        Text("—", style = TextStyle(color = ColorProvider(textColor), fontSize = 9.sp))
+        Text("—", style = TextStyle(color = ColorProvider(textColor), fontSize = 9.fixedSp(fontScale)))
         return
     }
     val filled = when {

@@ -64,6 +64,7 @@ class WeatherRepository(private val context: Context) {
         val trace = RefreshTrace(dataStore, dataStore.beginRequest(), source)
         val start = System.nanoTime()
         var weatherSaved = false
+        var savedForecast: CachedWeather? = null
         trace.event(RefreshStage.REQUEST, RefreshState.STARTED)
         return try {
             val completed = withTimeoutOrNull(40_000L) {
@@ -78,6 +79,7 @@ class WeatherRepository(private val context: Context) {
                                 it.copy(refresh = it.refresh.copy(airQualityPending = true))
                             }
                         }
+                        if (saved) savedForecast = value
                         weatherSaved = saved
                         trace.event(RefreshStage.WEATHER_SAVE,
                             if (saved) RefreshState.SUCCESS else RefreshState.SUPERSEDED,
@@ -129,23 +131,33 @@ class WeatherRepository(private val context: Context) {
                 Result.success(dataStore.weatherFlow.firstOrNull() ?: forecast)
             }
             completed ?: run {
-                clearPendingAir(trace.id)
-                trace.event(RefreshStage.REQUEST, RefreshState.TIMEOUT, (System.nanoTime() - start) / 1_000_000)
-                if (weatherSaved) Result.success(dataStore.weatherFlow.firstOrNull()!!) else Result.failure(RefreshDeadlineException())
+                runCatching { clearPendingAir(trace.id) }
+                runCatching {
+                    trace.event(RefreshStage.REQUEST, RefreshState.TIMEOUT, (System.nanoTime() - start) / 1_000_000)
+                }
+                if (weatherSaved) {
+                    Result.success(runCatching { dataStore.weatherFlow.firstOrNull() }.getOrNull() ?: savedForecast!!)
+                } else Result.failure(RefreshDeadlineException())
             }
         } catch (e: CancellationException) {
             withContext(NonCancellable) {
-                clearPendingAir(trace.id)
-                trace.event(RefreshStage.REQUEST, if (e is TimeoutCancellationException) RefreshState.TIMEOUT else RefreshState.CANCELLED,
-                    (System.nanoTime() - start) / 1_000_000)
+                runCatching { clearPendingAir(trace.id) }
+                runCatching {
+                    trace.event(RefreshStage.REQUEST, if (e is TimeoutCancellationException) RefreshState.TIMEOUT else RefreshState.CANCELLED,
+                        (System.nanoTime() - start) / 1_000_000)
+                }
             }
             // The local weather deadline is a refresh failure, caller cancellation still propagates.
             if (e is TimeoutCancellationException) Result.failure(RefreshDeadlineException()) else throw e
         } catch (e: Exception) {
-            clearPendingAir(trace.id)
-            trace.event(RefreshStage.REQUEST, if (weatherSaved) RefreshState.SUCCESS else RefreshState.FAILED, (System.nanoTime() - start) / 1_000_000)
+            runCatching { clearPendingAir(trace.id) }
+            runCatching {
+                trace.event(RefreshStage.REQUEST, if (weatherSaved) RefreshState.SUCCESS else RefreshState.FAILED, (System.nanoTime() - start) / 1_000_000)
+            }
             Log.e(TAG, "Weather refresh failed: ${e.javaClass.simpleName}")
-            if (weatherSaved) Result.success(dataStore.weatherFlow.firstOrNull()!!) else Result.failure(e)
+            if (weatherSaved) {
+                Result.success(runCatching { dataStore.weatherFlow.firstOrNull() }.getOrNull() ?: savedForecast!!)
+            } else Result.failure(e)
         }
     }
 
@@ -171,8 +183,7 @@ class WeatherRepository(private val context: Context) {
                 locInfo.confirmedAt ?: System.currentTimeMillis(), it))
         }
         if (usedSavedLocation) trace.event(RefreshStage.LOCATION, RefreshState.RETAINED)
-        val customName = dataStore.customLocationNameFlow.firstOrNull()?.trim().orEmpty()
-        val name = customName.ifBlank { locInfo.locationName }
+        val name = locInfo.locationName
         val latitude = requireNotNull(locInfo.latitude)
         val longitude = requireNotNull(locInfo.longitude)
         val now = LocalDateTime.now(ZoneId.of("Asia/Seoul"))
@@ -283,7 +294,8 @@ class WeatherRepository(private val context: Context) {
         val dayAfterMax = forecastTemperature(fcstItems, dayAfterStr, "TMX")
         val dayAfterForecast = selectDailyForecast(fcstItems, dayAfterStr, "0000")
 
-        val halfDayForecasts = listOf(todayStr, tomorrowStr, dayAfterStr).flatMap { date ->
+        val threeDaysAheadStr = now.plusDays(3).format(DateTimeFormatter.BASIC_ISO_DATE)
+        val halfDayForecasts = listOf(todayStr, tomorrowStr, dayAfterStr, threeDaysAheadStr).flatMap { date ->
             val (morning, afternoon) = selectDailyHalfDays(fcstItems, date)
             listOf(morning, afternoon)
         }

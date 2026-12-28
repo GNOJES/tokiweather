@@ -318,7 +318,8 @@ private fun LargeWidgetLayout(
                     WidgetPopBar(
                         pop = weather.tomorrowPop,
                         textColor = mainTextColor,
-                        blockSize = popBlockSize
+                        blockSize = popBlockSize,
+                        fontScale = fontScale
                     )
                 }
 
@@ -355,7 +356,8 @@ private fun LargeWidgetLayout(
                     WidgetPopBar(
                         pop = weather.dayAfterPop,
                         textColor = mainTextColor,
-                        blockSize = popBlockSize
+                        blockSize = popBlockSize,
+                        fontScale = fontScale
                     )
                 }
             }
@@ -368,10 +370,11 @@ private fun LargeWidgetLayout(
 private fun WidgetPopBar(
     pop: Int?,
     textColor: ComposeColor,
-    blockSize: Dp
+    blockSize: Dp,
+    fontScale: Float
 ) {
     if (pop == null) {
-        Text("—", style = TextStyle(color = ColorProvider(textColor), fontSize = 9.sp))
+        Text("—", style = TextStyle(color = ColorProvider(textColor), fontSize = 9.fixedSp(fontScale)))
         return
     }
     val filled = when {

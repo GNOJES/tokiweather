@@ -20,6 +20,7 @@ class WeatherUpdateWorker(
 
     companion object {
         const val TAG = "WeatherUpdateWorker"
+        private const val MAX_RETRY_ATTEMPTS = 3
     }
 
     override suspend fun doWork(): Result {
@@ -40,6 +41,9 @@ class WeatherUpdateWorker(
         return if (outcome.weatherSaved) {
             Log.d(TAG, "Weather refresh finished; display requests handled separately")
             Result.success()
+        } else if (runAttemptCount >= MAX_RETRY_ATTEMPTS) {
+            Log.w(TAG, "Weather update reached max retry attempts ($MAX_RETRY_ATTEMPTS)")
+            Result.failure()
         } else {
             Result.retry()
         }

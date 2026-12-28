@@ -56,4 +56,22 @@ class WidgetWorkCoordinatorTest {
         coordinator.onWidgetUpdated()
         assertEquals(0, schedules)
     }
+
+    @Test fun intervalChangeSchedulesOnlyWhenWidgetExists() {
+        var scheduled = -1L
+        val withWidget = WidgetWorkCoordinator(
+            schedule = { scheduled = it }, cancel = {},
+            activeWidgetCounts = { 1 to 0 }, savedIntervalMinutes = { 30L }
+        )
+        withWidget.onIntervalChanged(15L)
+        assertEquals(15L, scheduled)
+
+        var skipped = 0
+        val withoutWidget = WidgetWorkCoordinator(
+            schedule = { skipped++ }, cancel = {},
+            activeWidgetCounts = { 0 to 0 }, savedIntervalMinutes = { 30L }
+        )
+        withoutWidget.onIntervalChanged(15L)
+        assertEquals(0, skipped)
+    }
 }

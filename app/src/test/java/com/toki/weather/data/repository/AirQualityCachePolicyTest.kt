@@ -61,6 +61,13 @@ class AirQualityCachePolicyTest {
         org.junit.Assert.assertTrue(result.refresh.airQualityRetained)
     }
 
+    @Test fun timeoutAllowsMinorClockSkewWhenRetainingPreviousMeasurement() {
+        val previous = weather(pm10 = 20, pm25 = 16, observedAt = now + 2 * 60_000L)
+        val result = mergeAirQuality(weather(), AirQualityReading(-1, -1, null, failedToLoad = true), previous, now)
+        assertEquals(20, result.pm10)
+        assertEquals(16, result.pm25)
+    }
+
     private fun weather(pm10: Int = -1, pm25: Int = -1, observedAt: Long? = null) = CachedWeather(
         currentTemp = 20,
         currentCondition = WeatherCondition.CLEAR,

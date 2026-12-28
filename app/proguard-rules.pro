@@ -9,3 +9,10 @@
 
 # Gson
 -keep class com.google.gson.** { *; }
+
+# DataStore JSON models
+-keep class com.toki.weather.data.model.** { *; }
+-keep class com.toki.weather.util.AddressDiagnostics { *; }
+-keep class com.toki.weather.util.AddressSelection { *; }
+-keep class com.toki.weather.util.AddressCandidateDiagnostic { *; }
+-keep class com.toki.weather.util.AddressReason { *; }

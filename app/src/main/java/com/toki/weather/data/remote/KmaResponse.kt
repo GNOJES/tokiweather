@@ -6,25 +6,25 @@ import com.google.gson.annotations.SerializedName
  * 기상청 API 응답 모델
  */
 data class KmaResponse(
-    val response: Response
+    val response: Response? = null
 ) {
     data class Response(
-        val header: Header,
-        val body: Body?
+        val header: Header? = null,
+        val body: Body? = null
     )
 
     data class Header(
-        val resultCode: String,
-        val resultMsg: String
+        val resultCode: String? = null,
+        val resultMsg: String? = null
     )
 
     data class Body(
-        val items: Items?,
-        val totalCount: Int
+        val items: Items? = null,
+        val totalCount: Int = 0
     )
 
     data class Items(
-        val item: List<Item>
+        val item: List<Item>? = null
     )
 
     data class Item(

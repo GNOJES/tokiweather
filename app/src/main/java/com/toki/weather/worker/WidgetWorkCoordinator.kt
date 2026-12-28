@@ -16,4 +16,8 @@ class WidgetWorkCoordinator(
         val (standard, large) = activeWidgetCounts()
         if (standard == 0 && large == 0) cancel()
     }
+    fun onIntervalChanged(intervalMinutes: Long) {
+        val (standard, large) = activeWidgetCounts()
+        if (standard + large > 0) schedule(intervalMinutes)
+    }
 }

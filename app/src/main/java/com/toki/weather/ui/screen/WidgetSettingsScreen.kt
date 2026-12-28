@@ -46,6 +46,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.glance.appwidget.updateAll
 import com.toki.weather.BuildConfig
 import com.toki.weather.R
@@ -94,7 +97,6 @@ fun SettingsScreen(
     val cachedWeather by dataStore.weatherFlow.collectAsState(initial = CachedWeather.EMPTY)
     val savedTheme by dataStore.themeFlow.collectAsState(initial = WidgetThemeConfig.DEFAULT)
     val savedInterval by dataStore.updateIntervalFlow.collectAsState(initial = 30)
-    val savedCustomLocation by dataStore.customLocationNameFlow.collectAsState(initial = "")
     val savedScreenFill by dataStore.screenFillFlow.collectAsState(initial = false)
 
     // 편집 중인 임시 상태
@@ -103,7 +105,6 @@ fun SettingsScreen(
     var currentTextColor by remember { mutableStateOf(WidgetThemeConfig.DEFAULT.textColorHex) }
     var currentIconTheme by remember { mutableStateOf(WidgetIconTheme.DEFAULT) }
     var currentInterval by remember { mutableIntStateOf(30) }
-    var customLocationName by remember { mutableStateOf("") }
     var currentScreenFill by remember { mutableStateOf(false) }
     var selectedPreset by remember {
         mutableStateOf(
@@ -138,12 +139,19 @@ fun SettingsScreen(
     LaunchedEffect(savedInterval) {
         currentInterval = savedInterval
     }
-    LaunchedEffect(savedCustomLocation) {
-        customLocationName = savedCustomLocation
-    }
     LaunchedEffect(savedScreenFill) {
         currentScreenFill = savedScreenFill
     }
+
+    fun checkBackgroundLocation(): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACCESS_BACKGROUND_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
 
     // 1. 기본 위치 권한 (Fine / Coarse) 상태
     var hasForegroundLocation by remember {
@@ -152,16 +160,19 @@ fun SettingsScreen(
 
     // 2. 백그라운드 위치 권한 (항상 허용) 상태
     var hasBackgroundLocation by remember {
-        mutableStateOf(
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.ACCESS_BACKGROUND_LOCATION
-                ) == PackageManager.PERMISSION_GRANTED
-            } else {
-                true
+        mutableStateOf(checkBackgroundLocation())
+    }
+
+    val lifecycle = (context as? LifecycleOwner)?.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasForegroundLocation = LocationHelper.hasLocationPermission(context)
+                hasBackgroundLocation = checkBackgroundLocation()
             }
-        )
+        }
+        lifecycle?.addObserver(observer)
+        onDispose { lifecycle?.removeObserver(observer) }
     }
 
     val foregroundPermissionLauncher = rememberLauncherForActivityResult(
@@ -229,9 +240,8 @@ fun SettingsScreen(
                                             save = {
                                                 dataStore.saveTheme(updatedTheme)
                                                 dataStore.saveUpdateInterval(currentInterval)
-                                                dataStore.saveCustomLocationName(customLocationName.trim())
                                                 dataStore.saveScreenFill(currentScreenFill)
-                                                WeatherWorkScheduler.schedule(context, currentInterval.toLong())
+                                                WeatherWorkScheduler.onIntervalChanged(context, currentInterval.toLong())
                                             },
                                             fetch = { WeatherRepository(context).fetchAndSave(source = RefreshSource.SETTINGS,
                                                 onWeatherSaved = { requestWeatherWidgetDisplay(context) }) },
@@ -504,7 +514,6 @@ fun SettingsScreen(
                     Spacer(Modifier.height(8.dp))
                     WidgetPreviewBox(
                         weather = cachedWeather,
-                        customLocationName = customLocationName,
                         bgColorHex = currentBgColor,
                         bgAlpha = currentAlpha,
                         textColorHex = currentTextColor,
@@ -850,14 +859,14 @@ fun SettingsScreen(
 @Composable
 fun WidgetPreviewBox(
     weather: CachedWeather,
-    customLocationName: String = "",
     bgColorHex: String,
     bgAlpha: Float,
     textColorHex: String,
     preset: WidgetPreset = WidgetPreset.SAMSUNG_2X1,
     iconTheme: WidgetIconTheme = WidgetIconTheme.DEFAULT
 ) {
-    val now by rememberWeatherNow()
+    val context = LocalContext.current
+    val now by rememberWeatherNow((context as? LifecycleOwner)?.lifecycle)
     val weather = weather.forDisplay(now)
     val currentDensity = LocalDensity.current
 
@@ -871,10 +880,10 @@ fun WidgetPreviewBox(
         val parsedText = try { Color(android.graphics.Color.parseColor(textColorHex)) } catch (_: Exception) { Color.White }
         val subText = parsedText.copy(alpha = 0.75f)
 
-        val displayLocName = when {
-            customLocationName.isNotBlank() -> customLocationName
-            weather.lastUpdated > 0 && weather.locationName.isNotBlank() -> weather.locationName
-            else -> "위치 확인 중"
+        val displayLocName = if (weather.lastUpdated > 0 && weather.locationName.isNotBlank()) {
+            weather.locationName
+        } else {
+            "위치 확인 중"
         }
 
         val currentCondition = if (weather.lastUpdated > 0) weather.currentCondition else WeatherCondition.UNKNOWN

@@ -102,7 +102,6 @@ fun RadarWebViewScreen(
                         javaScriptEnabled = true
                         setGeolocationEnabled(true)
                         domStorageEnabled = true
-                        databaseEnabled = true
                         useWideViewPort = true
                         loadWithOverviewMode = true
                         setSupportZoom(true)

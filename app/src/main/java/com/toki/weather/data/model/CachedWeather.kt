@@ -16,7 +16,7 @@ data class CachedWeather(
     val hourlyForecasts: List<HourlyForecast> = emptyList(),
     val hourlyForecastIssuedAt: String? = null,
     val datedForecasts: List<DatedForecast> = emptyList(),
-    val halfDayForecasts: List<HalfDayForecast?> = emptyList(), // 오늘·내일·모레의 오전/오후 순서
+    val halfDayForecasts: List<HalfDayForecast?> = emptyList(), // 오늘·내일·모레·글피의 오전/오후 순서
     val pm10: Int = -1,            // 미세먼지 수치 (㎍/㎥, -1은 미수신)
     val pm25: Int = -1,            // 초미세먼지 수치 (㎍/㎥, -1은 미수신)
     val pmObservedAt: Long? = null, // 에어코리아 관측 시각 (UTC epoch ms)
