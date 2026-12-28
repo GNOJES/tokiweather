@@ -136,6 +136,8 @@
 
 ## Testing and verification
 
+- 2026-12-28 v1.0.3 배포 완료: 소스 커밋 `0701ebccfeca20eede6b7e1fb19489af1676f87b`에 태그 `v1.0.3`을 생성하고 [GitHub Release](https://github.com/GNOJES/tokiweather/releases/tag/v1.0.3)에 기존 디버그 서명의 Release APK `tokiweather-v1.0.3.apk`를 게시했다. 업로드 자산 digest와 공개 다운로드본 SHA-256이 모두 로컬 검증본 `2b5cf5e7149274f6c003e58a0b5e0fda898d73f812eceeece0e8228ac39446f7`과 일치했다. 이번 배포에는 앱 날씨 탭 일별 예보 D+3(글피) 3등분 확장과 2026-12-24 전체 코드 검수 수정이 포함되며 실기기 미검증 범위는 릴리즈 노트와 아래 기록에 남겼다.
+
 - 2026-11-05 v1.0.2 배포 완료: 소스 커밋 `e83aa1702de9088bd51e7c444fd1f78242103c27`에 태그 `v1.0.2`를 생성하고 [GitHub Release](https://github.com/GNOJES/tokiweather/releases/tag/v1.0.2)에 기존 디버그 서명의 Release APK `tokiweather-v1.0.2.apk`를 게시했다. 업로드 자산 digest와 공개 다운로드본 SHA-256이 모두 로컬 검증본 `18d6c40af3fdf8ecc19f71e9872c6798a0a33bbff393d08627b9d52cc1011716`과 일치했다. 이번 배포에는 10/18 네이버 WebView 위치 권한 수정도 포함하며 실기기 미검증 범위는 릴리즈 노트와 아래 기록에 남겼다.
 
 - 2026-12-28 v1.0.3/20 배포 준비: 2026-12-24 전체 코드 검수 수정과 2026-12-28 앱 날씨 탭 일별 예보 D+3(글피) 3등분 확장을 함께 포함한다. `testDebugUnitTest`·`testReleaseUnitTest` 각각 155개(실패/오류 0), `assembleDebug`·`assembleRelease` 및 `git diff --check` 통과. Release APK 패키지/버전 `com.toki.weather`/`1.0.3`/`20`, `application-debuggable` 없음, 기존 디버그 인증서 SHA-256(`8c34b314a02c83265fc7cf9289e5d353871e62c9a3f323dbda8a535c9512c15f`) 일치를 확인했다. 로컬 Release APK SHA-256은 `2b5cf5e7149274f6c003e58a0b5e0fda898d73f812eceeece0e8228ac39446f7`이다. ADB 연결 기기가 없어 3등분 D+3 가독성·잘림, 위젯 예약 복구, 기존 미검증 항목(날짜 제목 위젯 표시, 네이버 지도 위치 권한 요청)은 실기기 미검증이다. GitHub 게시 완료는 후속 기록을 따른다.
